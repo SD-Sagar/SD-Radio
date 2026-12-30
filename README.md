@@ -40,6 +40,8 @@
 SD-Radio/
 ├── api/
 │   └── now-playing.ts          # Stateless Vercel function for ICY StreamTitle metadata
+├── cloudflare-worker/
+│   └── stream-proxy.js         # Optional Cloudflare Worker for HTTP-only audio streams
 ├── public/
 │   ├── favicon.svg             # Custom SD monogram favicon
 │   ├── logo.svg                # Master SVG logo
@@ -114,7 +116,7 @@ Push your repository to **GitHub**, **GitLab**, or **Bitbucket**, then follow th
 | **Build Command** | `npm run build` | Override toggle can stay off (default) or set to `npm run build` |
 | **Output Directory** | `dist` | Matches Vite's default production output |
 | **Install Command** | `npm install` | Leave default unless you switched package managers |
-| **Environment Variables** | *(None required)* | Leave empty — no API keys or secrets needed |
+| **Environment Variables** | `VITE_STREAM_PROXY_URL` *(optional)* | Set to your Cloudflare Worker URL (no trailing slash) to play HTTP-only stations on HTTPS |
 
 4. Click **Deploy**.
 5. Vercel will automatically:
@@ -122,7 +124,30 @@ Push your repository to **GitHub**, **GitLab**, or **Bitbucket**, then follow th
    - Deploy `api/now-playing.ts` as a **Serverless Function** at `/api/now-playing`.
    - Apply [vercel.json](vercel.json) so `/api/*` requests go to the function while all app routes (`/india`, `/world`, `/my-radio`, `/dial`, etc.) serve `index.html`.
 
-> **Environment Variables:** None required. SD-Radio uses the public Radio Browser directory and a stateless `/api/now-playing` function with no database or credentials.
+> **Environment Variables:** Copy [.env.example](.env.example) to `.env` for local reference. Only `VITE_STREAM_PROXY_URL` is supported, and it is optional.
+
+---
+
+## Cloudflare Worker Setup (Play HTTP-Only Stations on HTTPS)
+
+When SD-Radio is hosted on HTTPS (`https://*.vercel.app`), browsers block legacy `http://` audio streams as mixed content. SD-Radio handles this in 3 automatic steps:
+
+1. **`https://` stations** play directly from the browser (0 Worker requests).
+2. **`http://` stations** automatically try upgrading to `https://` first.
+3. If the broadcaster truly only serves `http://` and `VITE_STREAM_PROXY_URL` is set, SD-Radio transparently streams it through your Cloudflare Worker.
+
+### How to deploy the Worker (~2 minutes, free tier: 100,000 requests/day)
+
+1. Sign in to [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create**.
+2. Choose **Start with Hello World!** *(do **not** import the GitHub repo — the app stays on Vercel)*.
+3. Name it `sd-radio-proxy`, leave **Protect with Cloudflare Access** **OFF**, and click **Deploy**.
+4. Click **Edit code**, delete the sample code, paste the entire contents of [cloudflare-worker/stream-proxy.js](cloudflare-worker/stream-proxy.js), and click **Deploy**.
+5. Verify by opening your Worker URL (e.g. `https://sd-radio-proxy.<your-subdomain>.workers.dev`) — it should show:
+   `SD-Radio Stream Proxy is running. Pass ?url=http://...`
+6. In **Vercel → Your Project → Settings → Environment Variables**, add:
+   - **Key:** `VITE_STREAM_PROXY_URL`
+   - **Value:** `https://sd-radio-proxy.<your-subdomain>.workers.dev` *(no trailing slash)*
+7. Click **Redeploy** in Vercel.
 
 ---
 

@@ -23,6 +23,7 @@ class SDRadioAudioEngine {
   private currentStation: RadioStation | null = null;
   private currentUrl = '';
   private attemptedHttpsUpgrade = false;
+  private attemptedProxyFallback = false;
   private status: StreamStatus = 'idle';
   private elapsedSeconds = 0;
   private tickTimer: number | null = null;
@@ -197,10 +198,13 @@ class SDRadioAudioEngine {
 
     let playbackUrl = streamUrl;
     this.attemptedHttpsUpgrade = false;
+    this.attemptedProxyFallback = false;
+
+    const proxyBase = (import.meta.env.VITE_STREAM_PROXY_URL as string | undefined)?.trim().replace(/\/+$/, '');
 
     if (isMixedContentUrl(streamUrl)) {
-      // Auto-upgrade http:// -> https:// first; many broadcasters support HTTPS
-      // even when the Radio Browser directory still lists an http:// URL.
+      // Auto-upgrade http:// -> https:// first; if that fails and a Cloudflare
+      // Worker proxy URL is configured, we fall back to the proxy automatically.
       playbackUrl = streamUrl.replace(/^http:\/\//i, 'https://');
       this.attemptedHttpsUpgrade = true;
     }
@@ -219,11 +223,15 @@ class SDRadioAudioEngine {
     this.stopTimer();
     this.setStatus('loading');
 
-    try {
+    const tryPlayUrl = async (urlToPlay: string): Promise<void> => {
       audio.pause();
-      audio.src = playbackUrl;
+      audio.src = urlToPlay;
       audio.load();
       await audio.play();
+    };
+
+    try {
+      await tryPlayUrl(playbackUrl);
       if (token !== this.playRequestToken) return;
       this.setStatus('playing');
       this.startTimer();
@@ -241,7 +249,25 @@ class SDRadioAudioEngine {
         });
         return;
       }
-      const classified = this.classifyError(audio.error, playbackUrl);
+
+      // If HTTPS auto-upgrade failed and user configured a Cloudflare Worker proxy,
+      // transparently retry through the streaming proxy!
+      if (this.attemptedHttpsUpgrade && proxyBase && !this.attemptedProxyFallback) {
+        this.attemptedProxyFallback = true;
+        const proxiedUrl = `${proxyBase}/?url=${encodeURIComponent(streamUrl)}`;
+        this.currentUrl = proxiedUrl;
+        try {
+          await tryPlayUrl(proxiedUrl);
+          if (token !== this.playRequestToken) return;
+          this.setStatus('playing');
+          this.startTimer();
+          return;
+        } catch {
+          if (token !== this.playRequestToken) return;
+        }
+      }
+
+      const classified = this.classifyError(audio.error, this.currentUrl);
       this.setStatus('error');
       this.callbacks.onError?.(classified);
     }
