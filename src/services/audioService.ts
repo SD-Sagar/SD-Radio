@@ -22,6 +22,7 @@ class SDRadioAudioEngine {
   private callbacks: AudioCallbacks = {};
   private currentStation: RadioStation | null = null;
   private currentUrl = '';
+  private attemptedHttpsUpgrade = false;
   private status: StreamStatus = 'idle';
   private elapsedSeconds = 0;
   private tickTimer: number | null = null;
@@ -108,11 +109,11 @@ class SDRadioAudioEngine {
         message: 'You are offline. Reconnect to the internet to stream live radio.',
       };
     }
-    if (isMixedContentUrl(url)) {
+    if (this.attemptedHttpsUpgrade || isMixedContentUrl(url)) {
       return {
         code: 'mixed-content',
-        message: 'This station uses an insecure HTTP stream blocked on HTTPS pages.',
-        detail: 'Try another station or use an HTTPS-enabled broadcaster.',
+        message: 'This station is HTTP-only and does not support HTTPS playback.',
+        detail: 'Auto-upgrade to HTTPS was attempted, but this broadcaster only serves insecure HTTP.',
       };
     }
     if (!mediaError) {
@@ -194,23 +195,21 @@ class SDRadioAudioEngine {
       return;
     }
 
+    let playbackUrl = streamUrl;
+    this.attemptedHttpsUpgrade = false;
+
     if (isMixedContentUrl(streamUrl)) {
-      this.currentStation = station;
-      this.currentUrl = streamUrl;
-      this.setStatus('error');
-      this.callbacks.onError?.({
-        code: 'mixed-content',
-        message: 'This station uses an insecure HTTP stream blocked by your browser on HTTPS.',
-        detail: 'Pick another station with an HTTPS stream.',
-      });
-      return;
+      // Auto-upgrade http:// -> https:// first; many broadcasters support HTTPS
+      // even when the Radio Browser directory still lists an http:// URL.
+      playbackUrl = streamUrl.replace(/^http:\/\//i, 'https://');
+      this.attemptedHttpsUpgrade = true;
     }
 
     const audio = this.ensureAudio();
     const isNewStation = this.currentStation?.stationuuid !== station.stationuuid;
 
     this.currentStation = station;
-    this.currentUrl = streamUrl;
+    this.currentUrl = playbackUrl;
 
     if (isNewStation) {
       this.elapsedSeconds = 0;
@@ -222,7 +221,7 @@ class SDRadioAudioEngine {
 
     try {
       audio.pause();
-      audio.src = streamUrl;
+      audio.src = playbackUrl;
       audio.load();
       await audio.play();
       if (token !== this.playRequestToken) return;
@@ -242,7 +241,7 @@ class SDRadioAudioEngine {
         });
         return;
       }
-      const classified = this.classifyError(audio.error, streamUrl);
+      const classified = this.classifyError(audio.error, playbackUrl);
       this.setStatus('error');
       this.callbacks.onError?.(classified);
     }
