@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="sd-grad-main" x1="28" y1="24" x2="228" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="45%" stop-color="#5B9BFF"/>
+      <stop offset="100%" stop-color="#9E86F8"/>
+    </linearGradient>
+    <linearGradient id="sd-grad-silver" x1="48" y1="68" x2="148" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1ECE1"/>
+      <stop offset="55%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#8DA2C4"/>
+    </linearGradient>
+    <radialGradient id="sd-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#5B9BFF" stop-opacity="0.32"/>
+      <stop offset="65%" stop-color="#7C5CF0" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0F1424" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sd-ring" x1="36" y1="36" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#E5DCCB" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle atmospheric aura -->
+  <circle cx="128" cy="128" r="110" fill="url(#sd-glow)"/>
+
+  <!-- Precision tuning dial ring -->
+  <circle cx="128" cy="128" r="96" stroke="url(#sd-ring)" stroke-width="2" stroke-dasharray="3 8"/>
+  <circle cx="128" cy="128" r="82" stroke="url(#sd-grad-main)" stroke-opacity="0.22" stroke-width="1.5"/>
+
+  <!-- Broadcast wave arcs (left and right) -->
+  <path d="M40 94C27 113 27 143 40 162" stroke="url(#sd-grad-main)" stroke-width="4" stroke-linecap="round" stroke-opacity="0.55"/>
+  <path d="M216 94C229 113 229 143 216 162" stroke="url(#sd-grad-main)" stroke-width="4" stroke-linecap="round" stroke-opacity="0.72"/>
+  <path d="M200 105C208 119 208 137 200 151" stroke="url(#sd-grad-silver)" stroke-width="3" stroke-linecap="round" stroke-opacity="0.5"/>
+
+  <!-- S Monogram -->
+  <path d="M116 86H84C70.75 86 60 95.4 60 107C60 118.6 70.75 127 84 127H96C109.25 127 120 135.4 120 147C120 158.6 109.25 168 96 168H62" stroke="url(#sd-grad-silver)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- D Monogram -->
+  <path d="M138 86V168H157C178.5 168 193 151.5 193 127C193 102.5 178.5 86 157 86H138Z" stroke="url(#sd-grad-main)" stroke-width="12.5" stroke-linejoin="round"/>
+
+  <!-- Center waveform bars inside D -->
+  <line x1="156" y1="117" x2="156" y2="137" stroke="#E5DCCB" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="167" y1="110" x2="167" y2="144" stroke="#7DD3FC" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="178" y1="120" x2="178" y2="134" stroke="#A78BFA" stroke-width="4.5" stroke-linecap="round"/>
+</svg>
